@@ -1,26 +1,329 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------------------
+   Design tokens (AGENTS.md): night, card, marigold, rani pink, teal, milk.
+   Exposed as Tailwind utilities (bg-night, text-milk, ...) and as CSS
+   variables (var(--color-night)) for custom rules below.
+--------------------------------------------------------------------------- */
+@theme {
+  --color-night: #1b1147;
+  --color-card: #2a1c66;
+  --color-marigold: #ffb627;
+  --color-rani: #ff3d81;
+  --color-teal: #2ee6c5;
+  --color-milk: #fff8ff;
+
+  /* Lighter rani so error text keeps AA contrast on the card colour. */
+  --color-rani-soft: #ff86ad;
+
+  /* Chunky button depth: solid offset shadow that collapses when pressed. */
+  --shadow-chunky: 0 5px 0 0 #0c0728;
+  --shadow-chunky-pressed: 0 0 0 0 #0c0728;
 }
 
+/* Font families come from the next/font variables set on <html>. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-baloo-da-2);
+  --font-sans: var(--font-hind-siliguri);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background-color: var(--color-night);
+    color: var(--color-milk);
+    font-family: var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+    background-color: var(--color-night);
+    color: var(--color-milk);
+    font-size: 1rem; /* 16px minimum for all body text */
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-baloo-da-2), var(--font-hind-siliguri), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: var(--color-marigold);
+    color: var(--color-night);
+  }
+
+  /* Visible keyboard focus everywhere. Zero specificity so utilities can tint it. */
+  :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 3px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Mobile-first page column: max 440px, centred, 100dvh, safe-area padding.
+     The top padding leaves a small sky band where the lanterns float. */
+  .page-shell {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 440px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin-inline: auto;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 5.5rem);
+    padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+    padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+  }
+
+  /* -------------------------------------------------------------------------
+     Night sky scenery: pure CSS, decorative, sits behind the page content.
+  ------------------------------------------------------------------------- */
+  .sky {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 68% at 50% 0%, rgba(42, 28, 102, 0.85) 0%, rgba(27, 17, 71, 0) 62%),
+      radial-gradient(75% 40% at 50% 100%, rgba(255, 61, 129, 0.07) 0%, rgba(27, 17, 71, 0) 70%);
+  }
+
+  .sky__stars {
+    position: absolute;
+    inset: 0;
+    background-repeat: no-repeat;
+  }
+
+  /* Far stars: dim, tiny, tiled across the whole viewport. */
+  .sky__stars--far {
+    background-image:
+      radial-gradient(circle at 8% 12%, rgba(255, 248, 255, 0.6) 0 0.9px, transparent 1.5px),
+      radial-gradient(circle at 26% 6%, rgba(255, 248, 255, 0.4) 0 0.7px, transparent 1.2px),
+      radial-gradient(circle at 43% 21%, rgba(255, 248, 255, 0.55) 0 0.8px, transparent 1.3px),
+      radial-gradient(circle at 58% 9%, rgba(255, 182, 39, 0.55) 0 0.9px, transparent 1.5px),
+      radial-gradient(circle at 73% 27%, rgba(255, 248, 255, 0.38) 0 0.7px, transparent 1.2px),
+      radial-gradient(circle at 88% 15%, rgba(255, 248, 255, 0.6) 0 0.9px, transparent 1.5px),
+      radial-gradient(circle at 15% 38%, rgba(255, 248, 255, 0.4) 0 0.7px, transparent 1.2px),
+      radial-gradient(circle at 34% 49%, rgba(46, 230, 197, 0.45) 0 0.8px, transparent 1.35px),
+      radial-gradient(circle at 52% 41%, rgba(255, 248, 255, 0.55) 0 0.8px, transparent 1.35px),
+      radial-gradient(circle at 69% 57%, rgba(255, 248, 255, 0.38) 0 0.7px, transparent 1.2px),
+      radial-gradient(circle at 89% 47%, rgba(255, 248, 255, 0.5) 0 0.8px, transparent 1.35px),
+      radial-gradient(circle at 21% 68%, rgba(255, 248, 255, 0.42) 0 0.7px, transparent 1.2px),
+      radial-gradient(circle at 41% 79%, rgba(255, 248, 255, 0.55) 0 0.9px, transparent 1.5px),
+      radial-gradient(circle at 62% 71%, rgba(255, 248, 255, 0.36) 0 0.7px, transparent 1.2px),
+      radial-gradient(circle at 77% 88%, rgba(255, 248, 255, 0.5) 0 0.8px, transparent 1.35px),
+      radial-gradient(circle at 93% 73%, rgba(255, 248, 255, 0.4) 0 0.7px, transparent 1.2px),
+      radial-gradient(circle at 10% 91%, rgba(255, 248, 255, 0.38) 0 0.7px, transparent 1.2px),
+      radial-gradient(circle at 33% 95%, rgba(255, 248, 255, 0.45) 0 0.8px, transparent 1.35px);
+    background-size: 420px 420px;
+    background-repeat: repeat;
+  }
+
+  /* Near stars: slightly brighter, positioned in viewport percentages.
+     Two layers twinkle out of phase with each other. */
+  .sky__stars--twinkle {
+    opacity: 0.85;
+    background-image:
+      radial-gradient(circle at 14% 9%, rgba(255, 248, 255, 0.9) 0 1.3px, transparent 2px),
+      radial-gradient(circle at 38% 15%, rgba(255, 182, 39, 0.85) 0 1.2px, transparent 1.9px),
+      radial-gradient(circle at 57% 8%, rgba(255, 248, 255, 0.85) 0 1.2px, transparent 1.9px),
+      radial-gradient(circle at 79% 19%, rgba(255, 248, 255, 0.9) 0 1.4px, transparent 2.1px),
+      radial-gradient(circle at 26% 26%, rgba(255, 248, 255, 0.8) 0 1.1px, transparent 1.8px),
+      radial-gradient(circle at 90% 35%, rgba(255, 248, 255, 0.8) 0 1.2px, transparent 1.9px);
+  }
+
+  .sky__stars--twinkle-late {
+    opacity: 0.85;
+    background-image:
+      radial-gradient(circle at 7% 36%, rgba(255, 248, 255, 0.85) 0 1.2px, transparent 1.9px),
+      radial-gradient(circle at 22% 13%, rgba(46, 230, 197, 0.8) 0 1.1px, transparent 1.8px),
+      radial-gradient(circle at 47% 29%, rgba(255, 248, 255, 0.8) 0 1.2px, transparent 1.9px),
+      radial-gradient(circle at 68% 34%, rgba(255, 248, 255, 0.85) 0 1.3px, transparent 2px),
+      radial-gradient(circle at 44% 46%, rgba(255, 248, 255, 0.75) 0 1.1px, transparent 1.8px),
+      radial-gradient(circle at 84% 52%, rgba(255, 248, 255, 0.75) 0 1.1px, transparent 1.8px);
+  }
+
+  /* Two floating sky lanterns: warm paper body, glowing mouth. */
+  .sky__lantern {
+    --lantern-size: 44px;
+    position: absolute;
+    width: var(--lantern-size);
+    height: calc(var(--lantern-size) * 1.32);
+    border-radius: 50% 50% 36% 36% / 58% 58% 42% 42%;
+    background: radial-gradient(
+      85% 78% at 50% 78%,
+      #fff6d6 0%,
+      #ffd566 28%,
+      #ffb627 56%,
+      #f78e3f 80%,
+      #e36a68 100%
+    );
+    box-shadow:
+      0 0 14px 3px rgba(255, 182, 39, 0.26),
+      0 0 44px 16px rgba(255, 61, 129, 0.1);
+    opacity: 0.9;
+  }
+
+  .sky__lantern::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 40%;
+    height: 7px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: #ff9d3f;
+    box-shadow: 0 3px 12px 3px rgba(255, 182, 39, 0.45);
+  }
+
+  .sky__lantern--left {
+    --lantern-size: 30px;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    left: 7%;
+  }
+
+  .sky__lantern--right {
+    --lantern-size: 44px;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    right: 8%;
+  }
+}
+
+@keyframes sky-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes sky-float {
+  from {
+    transform: translate3d(0, 3px, 0);
+  }
+  to {
+    transform: translate3d(0, -9px, 0);
+  }
+}
+
+/* Ambient motion is opt-in: reduced-motion users get a still, fully visible sky. */
+@media (prefers-reduced-motion: no-preference) {
+  .sky__stars--twinkle {
+    animation: sky-twinkle 5.5s ease-in-out infinite;
+  }
+
+  .sky__stars--twinkle-late {
+    animation: sky-twinkle 7.5s ease-in-out -3.25s infinite;
+  }
+
+  .sky__lantern {
+    animation: sky-float 7s ease-in-out -2s infinite alternate;
+  }
+
+  .sky__lantern--right {
+    animation-duration: 9s;
+    animation-delay: -5s;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Runaway gift box (reveal flow). Only transform/opacity animate, and with
+   reduced motion the box lands directly in its final open pose.
+------------------------------------------------------------------------- */
+.gift-art {
+  transform-origin: 50% 100%;
+}
+
+.gift-lid,
+.gift-sparkles {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.gift-sparkles {
+  opacity: 0;
+}
+
+.gift-box[data-phase="wiggling"] .gift-art {
+  animation: gift-wiggle 650ms ease-in-out;
+}
+
+.gift-box[data-phase="opened"] .gift-lid {
+  transform: translate(-2px, -30px) rotate(-8deg);
+  animation: gift-lid-pop 520ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+.gift-box[data-phase="opened"] .gift-sparkles {
+  opacity: 1;
+  animation: gift-sparkle 520ms ease-out both;
+}
+
+@keyframes gift-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-7deg);
+  }
+  35% {
+    transform: rotate(7deg);
+  }
+  55% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes gift-lid-pop {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  55% {
+    transform: translate(-3px, -36px) rotate(-13deg);
+  }
+  100% {
+    transform: translate(-2px, -30px) rotate(-8deg);
+  }
+}
+
+@keyframes gift-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-box .gift-art,
+  .gift-box .gift-lid,
+  .gift-box .gift-sparkles {
+    animation: none !important;
+  }
 }
