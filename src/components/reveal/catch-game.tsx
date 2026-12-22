@@ -118,7 +118,9 @@ export function Catch2027Game({ creatorName, creatorChallengeScore, skipIntro = 
     if (!canvas || !wrap) return;
     const rect = wrap.getBoundingClientRect();
     const w = Math.max(280, Math.floor(rect.width));
-    const h = Math.max(320, Math.floor(Math.min(420, Math.max(320, window.innerHeight * 0.52))));
+    const maxH = window.innerWidth < 400 ? 340 : 420;
+    const minH = window.innerWidth < 400 ? 280 : 320;
+    const h = Math.max(minH, Math.floor(Math.min(maxH, Math.max(minH, window.innerHeight * 0.46))));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     dprRef.current = dpr;
     sizeRef.current = { w, h };
@@ -614,10 +616,10 @@ ${url}`;
   // Playing
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-milk/10 bg-card/70 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-milk/10 bg-card/70 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
         <div className="flex flex-col">
           <span className="text-sm text-milk/65">স্কোর</span>
-          <span className="font-heading text-2xl leading-none text-marigold">{toBanglaNumber(score)}</span>
+          <span className="font-heading text-xl leading-none text-marigold sm:text-2xl">{toBanglaNumber(score)}</span>
         </div>
         <div className="flex flex-col items-center" aria-label="টার্গেট ক্রম">
           <span className="text-sm text-milk/65">ক্রম</span>
@@ -641,7 +643,7 @@ ${url}`;
         </div>
         <div className="flex flex-col items-end">
           <span className="text-sm text-milk/65">সময়</span>
-          <span className={`font-heading text-2xl leading-none ${timeLeft <= 5 ? "text-rani" : "text-milk"}`}>
+          <span className={`font-heading text-xl leading-none sm:text-2xl ${timeLeft <= 5 ? "text-rani" : "text-milk"}`}>
             {toBanglaNumber(timeLeft)}
           </span>
         </div>
@@ -650,7 +652,7 @@ ${url}`;
       <div
         ref={wrapRef}
         className="relative overflow-hidden rounded-2xl border-2 border-milk/10"
-        style={{ touchAction: "none" }}
+        style={{ touchAction: "none", overscrollBehavior: "contain" }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -665,7 +667,7 @@ ${url}`;
         />
       </div>
 
-      <p className="text-center text-base text-milk/70">
+      <p className="text-center text-sm leading-relaxed text-milk/70 sm:text-base">
         ঝুড়ি সরাতে টাচ বা মাউস টেনে ধরো, অথবা ← → কী ব্যবহার করো।
       </p>
     </div>

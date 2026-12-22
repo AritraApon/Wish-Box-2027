@@ -347,19 +347,19 @@ export function WishCreator() {
       ) : null}
 
       {phase === "playing" ? (
-        <section className="mt-6 flex flex-1 flex-col gap-5" aria-labelledby="creator-game-heading">
-          <header className="flex flex-col gap-2">
-            <p className="text-base font-semibold text-marigold">তোমার চ্যালেঞ্জ স্কোর তৈরি করো</p>
+        <section className="mt-4 flex flex-1 flex-col gap-3 sm:mt-6 sm:gap-4" aria-labelledby="creator-game-heading">
+          <header className="flex flex-col gap-1">
+            <p className="text-sm font-semibold text-marigold sm:text-base">তোমার চ্যালেঞ্জ স্কোর তৈরি করো</p>
             <h1
               ref={headingRef}
               id="creator-game-heading"
               tabIndex={-1}
-              className="font-heading text-[2rem] leading-tight text-milk outline-none"
+              className="font-heading text-[1.75rem] leading-tight text-milk outline-none sm:text-[2rem]"
             >
               ২০২৭ ধরো
             </h1>
-            <p className="text-base leading-relaxed text-milk/80">
-              একবার খেলবে। গেম শেষ হলে এই স্কোরটাই বন্ধুদের চ্যালেঞ্জ হিসেবে সেভ হবে।
+            <p className="text-sm leading-relaxed text-milk/75 sm:text-base">
+              একবার খেলবে। শেষ স্কোরটাই বন্ধুদের চ্যালেঞ্জ হিসেবে সেভ হবে।
             </p>
           </header>
           <Catch2027Game creatorName={draft.name} skipIntro onDone={handleChallengeDone} />

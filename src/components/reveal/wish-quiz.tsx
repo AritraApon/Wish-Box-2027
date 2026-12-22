@@ -103,14 +103,23 @@ export function WishQuiz({ wish }: { wish: PublicWish }) {
     node.scrollIntoView({ block: "nearest" });
   }, [revealReady]);
 
-  // After each user-driven change, jump to the top and focus the new heading.
+  // After each user-driven change, focus the new heading. Only scroll to top for
+  // phase changes (result/compare/unavailable) where the layout meaningfully changes.
   useEffect(() => {
     if (focusTick === 0) return;
-    window.scrollTo(0, 0);
-    if (phase === "result") resultHeadingRef.current?.focus({ preventScroll: true });
-    else if (phase === "compare") compareRef.current?.focus({ preventScroll: true });
-    else if (phase === "quiz") questionHeadingRef.current?.focus({ preventScroll: true });
-    else document.getElementById("wish-unavailable-heading")?.focus({ preventScroll: true });
+    if (phase === "result") {
+      window.scrollTo(0, 0);
+      resultHeadingRef.current?.focus({ preventScroll: true });
+    } else if (phase === "compare") {
+      window.scrollTo(0, 0);
+      compareRef.current?.focus({ preventScroll: true });
+    } else if (phase === "quiz") {
+      // Keep position stable during question navigation to avoid unnecessary scrolling on mobile.
+      questionHeadingRef.current?.focus({ preventScroll: true });
+    } else {
+      window.scrollTo(0, 0);
+      document.getElementById("wish-unavailable-heading")?.focus({ preventScroll: true });
+    }
   }, [focusTick, phase]);
 
   const question = wish.questions[current];
@@ -277,16 +286,16 @@ export function WishQuiz({ wish }: { wish: PublicWish }) {
           <p className="font-heading text-xl leading-none text-milk">উইশ বক্স ২০২৭</p>
         </header>
 
-        <section className="mt-6 flex flex-1 flex-col gap-5" aria-labelledby="catch-game-heading">
-          <header className="flex flex-col gap-2">
-            <p className="text-base font-semibold text-marigold">চ্যালেঞ্জ চলছে!</p>
+        <section className="mt-4 flex flex-1 flex-col gap-3 sm:mt-6 sm:gap-4" aria-labelledby="catch-game-heading">
+          <header className="flex flex-col gap-1">
+            <p className="text-sm font-semibold text-marigold sm:text-base">চ্যালেঞ্জ চলছে!</p>
             <h1
               id="catch-game-heading"
-              className="font-heading text-[2rem] leading-tight text-milk"
+              className="font-heading text-[1.75rem] leading-tight text-milk sm:text-[2rem]"
             >
               ২০২৭ ধরো
             </h1>
-            <p className="text-base leading-relaxed text-milk/80">
+            <p className="text-sm leading-relaxed text-milk/75 sm:text-base">
               {wish.creatorName}-এর স্কোর {toBanglaNumber(wish.creatorChallengeScore ?? 0)}। এখন তোমার পালা!
             </p>
           </header>
@@ -332,11 +341,11 @@ export function WishQuiz({ wish }: { wish: PublicWish }) {
 
           <Card className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-milk/10 bg-night/40 px-3 py-4 text-center">
-                <p className="text-sm leading-snug text-milk/70">{wish.creatorName}-এর স্কোর</p>
+              <div className="min-w-0 rounded-2xl border border-milk/10 bg-night/40 px-2 py-4 text-center sm:px-3">
+                <p className="break-words text-sm leading-snug text-milk/70">{wish.creatorName}-এর স্কোর</p>
                 <p className="mt-1 font-heading text-4xl leading-none text-marigold">{toBanglaNumber(creatorScore)}</p>
               </div>
-              <div className="rounded-2xl border border-teal/20 bg-teal/10 px-3 py-4 text-center">
+              <div className="min-w-0 rounded-2xl border border-teal/20 bg-teal/10 px-2 py-4 text-center sm:px-3">
                 <p className="text-sm leading-snug text-milk/70">তোমার স্কোর</p>
                 <p className="mt-1 font-heading text-4xl leading-none text-teal">{toBanglaNumber(friendScore)}</p>
               </div>
@@ -508,23 +517,26 @@ export function WishQuiz({ wish }: { wish: PublicWish }) {
         </p>
       </header>
 
-      <section className="mt-6 flex flex-1 flex-col" aria-labelledby="friend-greeting-heading">
-        <header className="flex flex-col gap-2">
-          <p className="text-base font-semibold text-marigold">তোমার জন্য একটা উইশ!</p>
-          <h1
-            id="friend-greeting-heading"
-            className="font-heading text-[2rem] leading-tight text-milk"
-          >
-            <span className="text-marigold">{wish.creatorName}</span> তোমার জন্য একটা উইশ বক্স পাঠিয়েছে!
-          </h1>
-          <p className="text-base leading-relaxed text-milk/80">
-            {toBanglaNumber(totalQuestions)}টা প্রশ্নের উত্তর দাও। {toBanglaNumber(passScore)}টা
-            মিললেই বাক্সটা খুলবে!
-          </p>
-        </header>
+      <section className="mt-4 flex flex-1 flex-col" aria-labelledby={current === 0 ? "friend-greeting-heading" : questionHeadingId}>
+        {current === 0 ? (
+          <header className="flex flex-col gap-1.5">
+            <p className="text-base font-semibold text-marigold">তোমার জন্য একটা উইশ!</p>
+            <h1
+              id="friend-greeting-heading"
+              className="font-heading text-[1.75rem] leading-tight text-milk sm:text-[2rem]"
+            >
+              <span className="text-marigold">{wish.creatorName}</span> তোমার জন্য একটা উইশ বক্স পাঠিয়েছে!
+            </h1>
+            <p className="text-sm leading-relaxed text-milk/75 sm:text-base">
+              {toBanglaNumber(totalQuestions)}টা প্রশ্নের উত্তর দাও। {toBanglaNumber(passScore)}টা মিললেই বাক্সটা খুলবে!
+            </p>
+          </header>
+        ) : (
+          <h1 id="friend-greeting-heading" className="sr-only">বন্ধুর প্রশ্নের উত্তর দাও</h1>
+        )}
 
         <div
-          className="mt-5"
+          className="mt-3 sm:mt-4"
           role="progressbar"
           aria-label="প্রশ্নের অগ্রগতি"
           aria-valuemin={1}
@@ -545,7 +557,7 @@ export function WishQuiz({ wish }: { wish: PublicWish }) {
           </div>
         </div>
 
-        <Card className="mt-4 flex flex-col gap-4">
+        <Card className="mt-3 flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex flex-col gap-1">
             <p className="text-base font-semibold text-marigold">
               প্রশ্ন {toBanglaNumber(current + 1)}
@@ -554,7 +566,7 @@ export function WishQuiz({ wish }: { wish: PublicWish }) {
               ref={questionHeadingRef}
               id={questionHeadingId}
               tabIndex={-1}
-              className="font-heading text-2xl leading-snug text-milk outline-none"
+              className="font-heading text-[1.35rem] leading-snug text-milk outline-none sm:text-2xl"
             >
               {question.text}
             </h2>
@@ -574,7 +586,7 @@ export function WishQuiz({ wish }: { wish: PublicWish }) {
                   aria-pressed={chosen}
                   onClick={() => selectOption(optionIndex)}
                   className={cn(
-                    "flex min-h-12 items-center gap-2 rounded-xl border-2 px-3 py-3 text-start text-base font-medium leading-snug",
+                    "flex min-h-12 items-center gap-2 rounded-xl border-2 px-3 py-2.5 text-start text-[15px] font-medium leading-snug sm:text-base",
                     "transition-colors duration-150 motion-reduce:transition-none",
                     chosen
                       ? "border-teal bg-teal/15 text-milk"
@@ -605,7 +617,7 @@ export function WishQuiz({ wish }: { wish: PublicWish }) {
           </p>
         ) : null}
 
-        <div className="mt-5 flex gap-3">
+        <div className="mt-4 flex gap-3 pb-1">
           {current > 0 ? (
             <Button variant="secondary" size="lg" onClick={handleBack} disabled={submitting}>
               পেছনে
