@@ -35,10 +35,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="bn" className={`${balooDa2.variable} ${hindSiliguri.variable}`}>
       <body className="antialiased">
         <NightSky />
-        <div className="fixed right-3 top-3 z-40 sm:right-4 sm:top-4">
-          <SoundToggle />
+        <div className="page-shell">
+          <div className="mb-4 flex justify-end">
+            <SoundToggle />
+          </div>
+          {children}
+          <footer className="mt-8 pb-1 pt-4 text-center text-sm leading-relaxed text-milk/60">
+            Made by{" "}
+            <a
+              href="https://aritro-mazumdar-protfolio-one.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-milk/80 underline decoration-milk/30 underline-offset-4 transition-colors hover:text-marigold hover:decoration-marigold/60"
+            >
+              Aritro Mazumdar
+            </a>
+          </footer>
         </div>
-        <div className="page-shell">{children}</div>
       </body>
     </html>
   );
