@@ -21,7 +21,12 @@ const hindSiliguri = Hind_Siliguri({
 
 export const metadata: Metadata = {
   title: "উইশ বক্স ২০২৭",
-  description: "বন্ধুকে পাঠাও নতুন বছরের উইশ — একটু খেলার ছলে।",
+  description: "বন্ধুদের কুইজে চ্যালেঞ্জ করো - উইশ বক্স ২০২৭",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/apple-icon" }],
+    shortcut: ["/icon.svg"],
+  },
 };
 
 export const viewport: Viewport = {
