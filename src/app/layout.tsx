@@ -36,11 +36,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="antialiased">
         <NightSky />
         <div className="page-shell">
-          <div className="mb-4 flex justify-end">
+          <div className="mb-1 flex justify-end sm:mb-2">
             <SoundToggle />
           </div>
           {children}
-          <footer className="mt-8 pb-1 pt-4 text-center text-sm leading-relaxed text-milk/60">
+          <footer className="mt-5 pb-2 pt-3 text-center text-sm leading-relaxed text-milk/60 sm:mt-6 sm:pt-4">
             Made by{" "}
             <a
               href="https://aritro-mazumdar-protfolio-one.vercel.app"

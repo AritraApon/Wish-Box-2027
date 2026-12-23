@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#90CAF9" stop-opacity="0.35"/><stop offset="100%" stop-color="#102040"/></linearGradient></defs>
+<rect width="96" height="96" rx="24" fill="url(#g)"/>
+<rect x="10" y="10" width="76" height="76" rx="20" fill="#90CAF9" fill-opacity="0.18" stroke="#90CAF9" stroke-opacity="0.35"/>
+<text x="48" y="54" font-size="40" text-anchor="middle" dominant-baseline="central">🎄</text>
+</svg>

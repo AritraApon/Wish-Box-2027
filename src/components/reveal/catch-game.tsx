@@ -99,6 +99,7 @@ export function Catch2027Game({ creatorName, creatorChallengeScore, skipIntro = 
   const reducedMotionRef = useRef(false);
   const onDoneRef = useRef(onDone);
   const creatorScoreRef = useRef<number | null | undefined>(creatorChallengeScore);
+  const hitFeedbackRef = useRef<{ text: string; kind: "bad" | "good"; ttl: number } | null>(null);
 
   useEffect(() => {
     onDoneRef.current = onDone;
@@ -118,9 +119,9 @@ export function Catch2027Game({ creatorName, creatorChallengeScore, skipIntro = 
     if (!canvas || !wrap) return;
     const rect = wrap.getBoundingClientRect();
     const w = Math.max(280, Math.floor(rect.width));
-    const maxH = window.innerWidth < 400 ? 340 : 420;
-    const minH = window.innerWidth < 400 ? 280 : 320;
-    const h = Math.max(minH, Math.floor(Math.min(maxH, Math.max(minH, window.innerHeight * 0.46))));
+    const maxH = window.innerWidth < 400 ? 360 : 440;
+    const minH = window.innerWidth < 400 ? 260 : 320;
+    const h = Math.max(minH, Math.floor(Math.min(maxH, Math.max(minH, window.innerHeight * 0.5))));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     dprRef.current = dpr;
     sizeRef.current = { w, h };
@@ -290,6 +291,20 @@ export function Catch2027Game({ creatorName, creatorChallengeScore, skipIntro = 
         ctx.restore();
       }
 
+      // hit feedback
+      const fb = hitFeedbackRef.current;
+      if (fb && fb.ttl > 0) {
+        const alpha = Math.max(0, Math.min(1, fb.ttl / 0.9));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fb.kind === "bad" ? "#FF5C8A" : "#2EE6C5";
+        ctx.font = 'bold 24px "Hind Siliguri", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(fb.text, w / 2, h * 0.28);
+        ctx.restore();
+      }
+
       // basket
       const bx = basketXRef.current;
       const by = h - 18;
@@ -369,9 +384,11 @@ export function Catch2027Game({ creatorName, creatorChallengeScore, skipIntro = 
         if (caught) {
           if (item.kind === "bomb") {
             scoreDelta -= 15;
+            hitFeedbackRef.current = { text: "বোমা! -১৫", kind: "bad", ttl: 0.9 };
             playSound("bomb");
           } else {
             scoreDelta += 10;
+            hitFeedbackRef.current = { text: "+১০", kind: "good", ttl: 0.35 };
             playSound("collect");
             // sequence check
             const expected = TARGET[seqRef.current];
@@ -382,6 +399,7 @@ export function Catch2027Game({ creatorName, creatorChallengeScore, skipIntro = 
                 scoreDelta += 50;
                 seqRef.current = 0;
                 seqCompleted = true;
+                hitFeedbackRef.current = { text: "২০২৭ বোনাস! +৫০", kind: "good", ttl: 1.0 };
               }
             }
           }
@@ -406,6 +424,12 @@ export function Catch2027Game({ creatorName, creatorChallengeScore, skipIntro = 
         setSeqIndex(0);
         playSound("combo");
         burstConfetti();
+      }
+
+      // hit feedback decay
+      if (hitFeedbackRef.current) {
+        hitFeedbackRef.current.ttl -= dt;
+        if (hitFeedbackRef.current.ttl <= 0) hitFeedbackRef.current = null;
       }
 
       // time
@@ -615,7 +639,7 @@ ${url}`;
 
   // Playing
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2 sm:gap-3">
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-milk/10 bg-card/70 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
         <div className="flex flex-col">
           <span className="text-sm text-milk/65">স্কোর</span>
@@ -652,7 +676,7 @@ ${url}`;
       <div
         ref={wrapRef}
         className="relative overflow-hidden rounded-2xl border-2 border-milk/10"
-        style={{ touchAction: "none", overscrollBehavior: "contain" }}
+        style={{ touchAction: "none", overscrollBehavior: "contain", maxHeight: "min(52dvh, 440px)" }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

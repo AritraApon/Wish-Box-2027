@@ -10,11 +10,14 @@ import {
   type QuestionAnswer,
   type QuestionCategoryId,
 } from "@/lib/questions";
-import { QUESTION_COUNT, toBanglaNumber } from "@/lib/wish";
+import { QUESTION_COUNT, WISH_LIMITS, normalizeSingleLine, toBanglaNumber } from "@/lib/wish";
 import { playSound } from "@/lib/sounds";
+
+export type CustomOptionDraft = { questionId: string; label: string };
 
 export type QuestionPickerProps = {
   answers: readonly QuestionAnswer[];
+  customOptions: readonly CustomOptionDraft[];
   activeCategory: QuestionCategoryId;
   activeQuestionId: string | null;
   onCategoryChange: (category: QuestionCategoryId) => void;
@@ -22,10 +25,86 @@ export type QuestionPickerProps = {
   onAnswer: (questionId: string, answerIndex: number) => void;
   onRemove: (questionId: string) => void;
   onChangeQuestion: (questionId: string) => void;
+  onSetCustomOption: (questionId: string, label: string) => void;
+};
+
+const CATEGORY_STYLES: Record<
+  QuestionCategoryId,
+  {
+    bar: string;
+    activeBar: string;
+    dot: string;
+    activeDot: string;
+    activeDotInner: string;
+    idle: string;
+    hover: string;
+    active: string;
+    activeText: string;
+    glow: string;
+    ring: string;
+  }
+> = {
+  preference: {
+    bar: "bg-marigold/55",
+    activeBar: "bg-marigold",
+    dot: "border-marigold/35 bg-transparent",
+    activeDot: "border-marigold bg-marigold/15",
+    activeDotInner: "bg-marigold",
+    idle: "border-marigold/15 bg-night/45",
+    hover: "hover:border-marigold/40 hover:bg-marigold/[0.05]",
+    active:
+      "border-marigold/80 bg-marigold/[0.12] shadow-[0_0_0_1px_rgba(255,182,39,0.16),0_10px_24px_rgba(27,17,71,0.35)]",
+    activeText: "text-marigold",
+    glow: "bg-marigold/25",
+    ring: "focus-visible:outline-marigold",
+  },
+  sports: {
+    bar: "bg-teal/55",
+    activeBar: "bg-teal",
+    dot: "border-teal/35 bg-transparent",
+    activeDot: "border-teal bg-teal/15",
+    activeDotInner: "bg-teal",
+    idle: "border-teal/15 bg-night/45",
+    hover: "hover:border-teal/40 hover:bg-teal/[0.05]",
+    active:
+      "border-teal/80 bg-teal/[0.10] shadow-[0_0_0_1px_rgba(46,230,197,0.16),0_10px_24px_rgba(27,17,71,0.35)]",
+    activeText: "text-teal",
+    glow: "bg-teal/25",
+    ring: "focus-visible:outline-teal",
+  },
+  food: {
+    bar: "bg-rani/55",
+    activeBar: "bg-rani",
+    dot: "border-rani/35 bg-transparent",
+    activeDot: "border-rani bg-rani/15",
+    activeDotInner: "bg-rani",
+    idle: "border-rani/15 bg-night/45",
+    hover: "hover:border-rani/40 hover:bg-rani/[0.05]",
+    active:
+      "border-rani/75 bg-rani/[0.10] shadow-[0_0_0_1px_rgba(255,61,129,0.16),0_10px_24px_rgba(27,17,71,0.35)]",
+    activeText: "text-[#FF7AAA]",
+    glow: "bg-rani/25",
+    ring: "focus-visible:outline-rani",
+  },
+  personal: {
+    bar: "bg-[#B59CFF]/55",
+    activeBar: "bg-[#B59CFF]",
+    dot: "border-[#B59CFF]/35 bg-transparent",
+    activeDot: "border-[#B59CFF] bg-[#B59CFF]/15",
+    activeDotInner: "bg-[#B59CFF]",
+    idle: "border-[#B59CFF]/15 bg-night/45",
+    hover: "hover:border-[#B59CFF]/40 hover:bg-[#B59CFF]/[0.05]",
+    active:
+      "border-[#B59CFF]/75 bg-[#B59CFF]/[0.10] shadow-[0_0_0_1px_rgba(181,156,255,0.16),0_10px_24px_rgba(27,17,71,0.35)]",
+    activeText: "text-[#CDB8FF]",
+    glow: "bg-[#B59CFF]/25",
+    ring: "focus-visible:outline-[#B59CFF]",
+  },
 };
 
 export function QuestionPicker({
   answers,
+  customOptions,
   activeCategory,
   activeQuestionId,
   onCategoryChange,
@@ -33,9 +112,13 @@ export function QuestionPicker({
   onAnswer,
   onRemove,
   onChangeQuestion,
+  onSetCustomOption,
 }: QuestionPickerProps) {
   const [limitNotice, setLimitNotice] = useState<string | null>(null);
   const [focusTick, setFocusTick] = useState(0);
+  const [customDrafts, setCustomDrafts] = useState<Record<string, string>>({});
+  const [customEditorOpen, setCustomEditorOpen] = useState<Record<string, boolean>>({});
+  const [customError, setCustomError] = useState<Record<string, string | null>>({});
   const pendingFocusRef = useRef<string | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -52,6 +135,7 @@ export function QuestionPicker({
   }, [focusTick]);
 
   const answerByQuestionId = new Map(answers.map((answer) => [answer.questionId, answer.answerIndex]));
+  const customByQuestionId = new Map(customOptions.map((item) => [item.questionId, item.label]));
   const isComplete = answers.length === QUESTION_COUNT;
   const categoryQuestions = getQuestionsByCategory(activeCategory);
 
@@ -99,6 +183,47 @@ export function QuestionPicker({
     setFocusTick((tick) => tick + 1);
   }
 
+  function openCustomEditor(questionId: string) {
+    setCustomEditorOpen((prev) => ({ ...prev, [questionId]: true }));
+    setCustomError((prev) => ({ ...prev, [questionId]: null }));
+    setCustomDrafts((prev) => ({ ...prev, [questionId]: prev[questionId] ?? customByQuestionId.get(questionId) ?? "" }));
+  }
+
+  function saveCustomOption(questionId: string) {
+    const question = getQuestionById(questionId);
+    if (!question) return;
+    const label = normalizeSingleLine(customDrafts[questionId] ?? "");
+    if (!label) {
+      setCustomError((prev) => ({ ...prev, [questionId]: "একটা অপশন লেখো।" }));
+      return;
+    }
+    if (label.length > WISH_LIMITS.customOption) {
+      setCustomError((prev) => ({ ...prev, [questionId]: `সর্বোচ্চ ${toBanglaNumber(WISH_LIMITS.customOption)} অক্ষর লেখা যাবে।` }));
+      return;
+    }
+    const normalized = label.toLocaleLowerCase("bn");
+    const duplicate = question.options.some((option) => option.label.trim().toLocaleLowerCase("bn") === normalized);
+    if (duplicate) {
+      setCustomError((prev) => ({ ...prev, [questionId]: "এই অপশনটা আগেই আছে।" }));
+      return;
+    }
+    onSetCustomOption(questionId, label);
+    setCustomError((prev) => ({ ...prev, [questionId]: null }));
+    setCustomEditorOpen((prev) => ({ ...prev, [questionId]: false }));
+    // Select the custom option (appended at the end).
+    chooseOption(questionId, question.options.length);
+  }
+
+  function getOptionLabel(questionId: string, optionIndex: number): string | null {
+    const question = getQuestionById(questionId);
+    if (!question) return null;
+    const base = question.options[optionIndex];
+    if (base) return base.label;
+    const customLabel = customByQuestionId.get(questionId);
+    if (customLabel && optionIndex === question.options.length) return customLabel;
+    return null;
+  }
+
   return (
     <>
       <section aria-labelledby="selected-questions-heading" className="flex flex-col gap-2.5">
@@ -119,6 +244,10 @@ export function QuestionPicker({
           </p>
         </div>
 
+        <p className="text-sm leading-relaxed text-milk/70">
+          ঠিক {toBanglaNumber(QUESTION_COUNT)}টা প্রশ্ন বাছো এবং প্রতিটির সঠিক উত্তর দাও।
+        </p>
+
         {answers.length === 0 ? (
           <p className="text-base leading-relaxed text-milk/70">
             নিচ থেকে প্রশ্ন বাছলে সেগুলো এখানে জমা হবে।
@@ -127,8 +256,8 @@ export function QuestionPicker({
           <ol className="flex flex-col gap-2.5">
             {answers.map((answer, index) => {
               const question = getQuestionById(answer.questionId);
-              const selectedOption = question?.options[answer.answerIndex];
-              if (!question || !selectedOption) return null;
+              const selectedLabel = question ? getOptionLabel(answer.questionId, answer.answerIndex) : null;
+              if (!question || !selectedLabel) return null;
 
               return (
                 <li key={answer.questionId} className="rounded-2xl border border-teal/30 bg-teal/5 p-3">
@@ -144,7 +273,7 @@ export function QuestionPicker({
                         {question.text}
                       </p>
                       <p className="mt-1 break-words text-base leading-snug text-teal">
-                        <span aria-hidden>{selectedOption.emoji}</span> {selectedOption.label}
+                        উত্তর: {selectedLabel}
                       </p>
                     </div>
                   </div>
@@ -182,9 +311,10 @@ export function QuestionPicker({
         ) : null}
       </section>
 
-      <div role="group" aria-label="প্রশ্নের ক্যাটাগরি" className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label="প্রশ্নের ক্যাটাগরি" className="grid grid-cols-2 gap-2.5">
         {QUESTION_CATEGORIES.map((category) => {
           const isActive = category.id === activeCategory;
+          const style = CATEGORY_STYLES[category.id];
           return (
             <button
               key={category.id}
@@ -192,18 +322,47 @@ export function QuestionPicker({
               aria-pressed={isActive}
               onClick={() => chooseCategory(category.id)}
               className={cn(
-                "flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 px-2 py-2.5 text-base font-semibold leading-none",
-                "transition-colors duration-150 motion-reduce:transition-none",
+                "group relative flex min-h-[72px] w-full flex-col items-start justify-center overflow-hidden rounded-2xl border-2 px-3.5 py-3 text-left",
+                "transition-all duration-200 motion-reduce:transition-none",
+                "active:translate-y-[1px] motion-reduce:active:translate-y-0",
                 "focus-visible:outline-3 focus-visible:outline-offset-[3px]",
-                isActive
-                  ? "border-marigold bg-marigold text-night focus-visible:outline-milk"
-                  : "border-milk/20 bg-night/50 text-milk hover:border-milk/40 focus-visible:outline-marigold",
+                isActive ? style.active : cn(style.idle, style.hover),
+                style.ring,
               )}
             >
-              <span aria-hidden className="text-lg leading-none">
-                {category.emoji}
+              <span
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute -bottom-4 -right-4 size-16 rounded-full blur-xl transition-opacity duration-200 motion-reduce:transition-none",
+                  isActive ? "opacity-100" : "opacity-0 group-hover:opacity-60",
+                  style.glow,
+                )}
+              />
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute left-3.5 top-3 h-1.5 w-8 rounded-full transition-all duration-200 motion-reduce:transition-none",
+                  isActive ? style.activeBar : style.bar,
+                )}
+              />
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute right-3 top-3 flex size-4 items-center justify-center rounded-full border-2 transition-all duration-200 motion-reduce:transition-none",
+                  isActive ? style.activeDot : style.dot,
+                )}
+              >
+                {isActive ? <span className={cn("size-1.5 rounded-full", style.activeDotInner)} /> : null}
               </span>
-              <span>{category.label}</span>
+              <span
+                className={cn(
+                  "mt-3 block font-heading text-[1.05rem] font-semibold leading-tight sm:text-[1.1rem]",
+                  "transition-colors duration-200 motion-reduce:transition-none",
+                  isActive ? style.activeText : "text-milk",
+                )}
+              >
+                {category.label}
+              </span>
             </button>
           );
         })}
@@ -216,11 +375,14 @@ export function QuestionPicker({
         {categoryQuestions.map((question) => {
           const isSelected = answerByQuestionId.has(question.id);
           const selectedAnswerIndex = answerByQuestionId.get(question.id);
-          const selectedOption =
-            selectedAnswerIndex !== undefined ? question.options[selectedAnswerIndex] : undefined;
+          const selectedLabel =
+            selectedAnswerIndex !== undefined ? getOptionLabel(question.id, selectedAnswerIndex) : undefined;
           const isActive = activeQuestionId === question.id;
           const panelId = `answer-panel-${question.id}`;
           const toggleId = `question-toggle-${question.id}`;
+          const customLabel = customByQuestionId.get(question.id);
+          const customOpen = customEditorOpen[question.id] === true;
+          const customDraft = customDrafts[question.id] ?? customLabel ?? "";
 
           return (
             <div
@@ -251,10 +413,9 @@ export function QuestionPicker({
                   <span className="break-words text-base font-semibold leading-snug text-milk">
                     {question.text}
                   </span>
-                  {selectedOption && !isActive ? (
+                  {selectedLabel && !isActive ? (
                     <span className="break-words text-base leading-snug text-teal">
-                      <span aria-hidden>{selectedOption.emoji}</span> {selectedOption.label}
-                      <span className="text-milk/70"> · বাছা হয়েছে ✓</span>
+                      উত্তর: {selectedLabel} <span className="text-milk/70">· বাছা হয়েছে</span>
                     </span>
                   ) : null}
                 </span>
@@ -279,7 +440,7 @@ export function QuestionPicker({
                   <p className="px-1 pb-2 text-base leading-snug text-milk/75">
                     তোমার সঠিক উত্তর কোনটা?
                   </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {question.options.map((option, optionIndex) => {
                       const chosen = selectedAnswerIndex === optionIndex;
                       return (
@@ -289,25 +450,79 @@ export function QuestionPicker({
                           aria-pressed={chosen}
                           onClick={() => chooseOption(question.id, optionIndex)}
                           className={cn(
-                            "flex min-h-12 items-center gap-2 rounded-xl border-2 px-3 py-2.5 text-start text-base font-medium leading-snug",
+                            "flex min-h-12 items-center gap-3 rounded-xl border-2 px-3 py-3 text-start text-base font-medium leading-snug",
                             "transition-colors duration-150 motion-reduce:transition-none",
                             chosen
                               ? "border-teal bg-teal/15 text-milk"
                               : "border-milk/20 bg-night/50 text-milk hover:border-milk/40",
                           )}
                         >
-                          <span aria-hidden className="shrink-0 text-xl leading-none">
-                            {option.emoji}
+                          <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border-2", chosen ? "border-teal bg-teal text-night" : "border-milk/35 bg-transparent")} aria-hidden>
+                            {chosen ? "✓" : ""}
                           </span>
                           <span className="min-w-0 flex-1 break-words">{option.label}</span>
-                          {chosen ? (
-                            <span aria-hidden className="shrink-0 font-bold text-teal">
-                              ✓
-                            </span>
-                          ) : null}
                         </button>
                       );
                     })}
+
+                    {customLabel ? (
+                      <button
+                        type="button"
+                        aria-pressed={selectedAnswerIndex === question.options.length}
+                        onClick={() => chooseOption(question.id, question.options.length)}
+                        className={cn(
+                          "flex min-h-12 items-center gap-3 rounded-xl border-2 px-3 py-3 text-start text-base font-medium leading-snug",
+                          "transition-colors duration-150 motion-reduce:transition-none",
+                          selectedAnswerIndex === question.options.length
+                            ? "border-teal bg-teal/15 text-milk"
+                            : "border-milk/20 bg-night/50 text-milk hover:border-milk/40",
+                        )}
+                      >
+                        <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border-2", selectedAnswerIndex === question.options.length ? "border-teal bg-teal text-night" : "border-milk/35 bg-transparent")} aria-hidden>
+                          {selectedAnswerIndex === question.options.length ? "✓" : ""}
+                        </span>
+                        <span className="min-w-0 flex-1 break-words">{customLabel}</span>
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-3">
+                    {!customOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => openCustomEditor(question.id)}
+                        className="min-h-11 w-full rounded-xl border-2 border-dashed border-marigold/40 bg-marigold/5 px-3 py-2 text-start text-base font-medium text-marigold hover:border-marigold/70"
+                      >
+                        + নিজের অপশন যোগ করো
+                      </button>
+                    ) : (
+                      <div className="rounded-xl border border-milk/15 bg-night/40 p-3">
+                        <label htmlFor={`custom-option-${question.id}`} className="block text-sm font-medium text-milk/80">
+                          নিজের অপশন
+                        </label>
+                        <div className="mt-2 flex gap-2">
+                          <input
+                            id={`custom-option-${question.id}`}
+                            type="text"
+                            value={customDraft}
+                            onChange={(e) => setCustomDrafts((prev) => ({ ...prev, [question.id]: e.target.value }))}
+                            maxLength={WISH_LIMITS.customOption}
+                            className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-milk/20 bg-night/70 px-3 py-2 text-base text-milk placeholder:text-milk/35 focus:border-marigold focus:outline-none"
+                            placeholder="যেমন: বেগুনি"
+                          />
+                          <Button
+                            variant="secondary"
+                            className="min-h-12 px-3 py-2 text-base"
+                            onClick={() => saveCustomOption(question.id)}
+                          >
+                            যোগ করো
+                          </Button>
+                        </div>
+                        {customError[question.id] ? (
+                          <p className="mt-2 text-sm text-rani-soft">{customError[question.id]}</p>
+                        ) : null}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : null}

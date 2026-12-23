@@ -26,11 +26,11 @@ function CardBody({
   dividerClassName,
 }: SignatureProps) {
   return (
-    <div className="relative flex w-full flex-col items-center gap-4">
-      <div aria-hidden className={cn("h-1 w-16 rounded-full", dividerClassName)} />
-      <p className={cn("w-full break-words text-lg leading-relaxed", messageClassName)}>{message}</p>
+    <div className="relative flex w-full flex-col items-center gap-3 sm:gap-4">
+      <div aria-hidden className={cn("h-1 w-14 rounded-full sm:w-16", dividerClassName)} />
+      <p className={cn("w-full break-words text-base leading-relaxed sm:text-lg", messageClassName)}>{message}</p>
       <div className="flex w-full flex-col items-center gap-0.5">
-        <span className={cn("text-base leading-snug", captionClassName)}>উইশ পাঠিয়েছে</span>
+        <span className={cn("text-sm leading-snug sm:text-base", captionClassName)}>উইশ পাঠিয়েছে</span>
         <span className={cn("max-w-full break-words font-heading text-xl leading-tight", nameClassName)}>
           {creatorName}
         </span>
@@ -60,8 +60,8 @@ export function RevealCard({ designId, creatorName, message, className }: Reveal
           aria-hidden
           className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle,var(--color-teal)_1.5px,transparent_2px)] bg-[length:22px_22px] opacity-10"
         />
-        <div className="relative flex w-full flex-col items-center gap-4 px-5 py-7">
-          <p className="font-heading text-[2.2rem] leading-[1.12] text-marigold [text-shadow:3px_3px_0_var(--color-rani)] sm:text-[2.45rem]">
+        <div className="relative flex w-full flex-col items-center gap-3 px-4 py-6 sm:gap-4 sm:px-5 sm:py-7">
+          <p className="font-heading text-[2rem] leading-[1.12] text-marigold [text-shadow:3px_3px_0_var(--color-rani)] sm:text-[2.45rem]">
             শুভ নববর্ষ ২০২৭
           </p>
           <div aria-hidden className="flex items-center gap-2">
@@ -108,8 +108,8 @@ export function RevealCard({ designId, creatorName, message, className }: Reveal
         <span aria-hidden className="pointer-events-none absolute bottom-6 left-8 text-base leading-none text-milk/70">
           ✦
         </span>
-        <div className="relative flex w-full flex-col items-center gap-4 px-5 py-8">
-          <p className="font-heading text-[2.2rem] leading-[1.12] text-milk sm:text-[2.45rem]">
+        <div className="relative flex w-full flex-col items-center gap-3 px-4 py-6 sm:gap-4 sm:px-5 sm:py-8">
+          <p className="font-heading text-[2rem] leading-[1.12] text-milk sm:text-[2.45rem]">
             শুভ নববর্ষ{" "}
             <span className="text-teal">২০২৭</span>
           </p>
@@ -153,8 +153,8 @@ export function RevealCard({ designId, creatorName, message, className }: Reveal
       <span aria-hidden className="pointer-events-none absolute bottom-16 right-7 text-base leading-none text-marigold/70">
         ✦
       </span>
-      <div className="relative flex w-full flex-col items-center gap-4 px-5 pb-9 pt-20">
-        <p className="font-heading text-[2.2rem] leading-[1.12] text-marigold drop-shadow-[0_2px_0_rgba(12,7,40,0.7)] sm:text-[2.45rem]">
+      <div className="relative flex w-full flex-col items-center gap-3 px-4 pb-7 pt-16 sm:gap-4 sm:px-5 sm:pb-9 sm:pt-20">
+        <p className="font-heading text-[2rem] leading-[1.12] text-marigold drop-shadow-[0_2px_0_rgba(12,7,40,0.7)] sm:text-[2.45rem]">
           শুভ নববর্ষ ২০২৭
         </p>
         <CardBody

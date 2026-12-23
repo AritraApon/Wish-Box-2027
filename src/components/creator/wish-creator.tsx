@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CardPicker } from "@/components/creator/card-picker";
-import { QuestionPicker } from "@/components/creator/question-picker";
+import { QuestionPicker, type CustomOptionDraft } from "@/components/creator/question-picker";
 import { SuccessScreen } from "@/components/creator/success-screen";
 import { Catch2027Game } from "@/components/reveal/catch-game";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ type Phase = "form" | "challenge-intro" | "playing" | "saving" | "share";
 type Draft = {
   name: string;
   answers: QuestionAnswer[];
+  customOptions: CustomOptionDraft[];
   cardDesignId: CardDesignId;
 };
 
@@ -43,6 +44,7 @@ function createEmptyDraft(): Draft {
   return {
     name: "",
     answers: [],
+    customOptions: [],
     cardDesignId: DEFAULT_CARD_DESIGN_ID,
   };
 }
@@ -145,6 +147,7 @@ export function WishCreator() {
     setDraft((current) => ({
       ...current,
       answers: current.answers.filter((answer) => answer.questionId !== questionId),
+      customOptions: current.customOptions.filter((item) => item.questionId !== questionId),
     }));
     setQuestionError(undefined);
   }
@@ -154,6 +157,15 @@ export function WishCreator() {
     if (!question) return;
     setActiveCategory(question.category);
     setActiveQuestionId(questionId);
+    setQuestionError(undefined);
+  }
+
+  function handleSetCustomOption(questionId: string, label: string) {
+    setDraft((current) => {
+      const next = current.customOptions.filter((item) => item.questionId !== questionId);
+      next.push({ questionId, label });
+      return { ...current, customOptions: next };
+    });
     setQuestionError(undefined);
   }
 
@@ -170,11 +182,19 @@ export function WishCreator() {
     setStep((current) => Math.max(NAME_STEP, current - 1) as FormStep);
   }
 
+  function getAnswerMaxIndex(questionId: string): number {
+    const question = getQuestionById(questionId);
+    if (!question) return -1;
+    const hasCustom = draft.customOptions.some((item) => item.questionId === questionId);
+    return question.options.length + (hasCustom ? 1 : 0) - 1;
+  }
+
   async function submitWish() {
     const payload = {
       creatorName: normalizeSingleLine(draft.name),
       questionIds: draft.answers.map((answer) => answer.questionId),
       answerIndexes: draft.answers.map((answer) => answer.answerIndex),
+      customOptions: draft.customOptions.filter((item) => draft.answers.some((a) => a.questionId === item.questionId)),
       cardDesignId: draft.cardDesignId,
     };
 
@@ -237,11 +257,12 @@ export function WishCreator() {
         draft.answers.length === QUESTION_COUNT &&
         draft.answers.every((answer) => {
           const question = getQuestionById(answer.questionId);
+          const maxIndex = getAnswerMaxIndex(answer.questionId);
           return (
             question !== undefined &&
             Number.isInteger(answer.answerIndex) &&
             answer.answerIndex >= 0 &&
-            answer.answerIndex < question.options.length
+            answer.answerIndex <= maxIndex
           );
         });
       if (!answersValid) {
@@ -317,7 +338,7 @@ export function WishCreator() {
       </header>
 
       {phase === "challenge-intro" ? (
-        <section className="mt-6 flex flex-1 flex-col gap-5" aria-labelledby="creator-challenge-heading">
+        <section className="mt-4 flex flex-1 flex-col gap-4 sm:mt-6 sm:gap-5" aria-labelledby="creator-challenge-heading">
           <Card className="flex flex-col gap-4 text-center">
             <p className="text-base font-semibold text-marigold">শেষ ধাপ</p>
             <h1
@@ -347,7 +368,7 @@ export function WishCreator() {
       ) : null}
 
       {phase === "playing" ? (
-        <section className="mt-4 flex flex-1 flex-col gap-3 sm:mt-6 sm:gap-4" aria-labelledby="creator-game-heading">
+        <section className="mt-3 flex flex-1 flex-col gap-2 sm:mt-4 sm:gap-3" aria-labelledby="creator-game-heading">
           <header className="flex flex-col gap-1">
             <p className="text-sm font-semibold text-marigold sm:text-base">তোমার চ্যালেঞ্জ স্কোর তৈরি করো</p>
             <h1
@@ -367,7 +388,7 @@ export function WishCreator() {
       ) : null}
 
       {phase === "saving" ? (
-        <section className="mt-6 flex flex-1 flex-col gap-5" aria-labelledby="creator-saving-heading">
+        <section className="mt-4 flex flex-1 flex-col gap-4 sm:mt-6" aria-labelledby="creator-saving-heading">
           <Card className="flex flex-col items-center gap-3 text-center">
             <p className="text-base font-semibold text-marigold">চ্যালেঞ্জ সেভ হচ্ছে</p>
             <h1
@@ -389,7 +410,7 @@ export function WishCreator() {
       ) : null}
 
       {phase === "share" && shareUrl ? (
-        <div className="mt-6 flex flex-1 flex-col">
+        <div className="mt-4 flex flex-1 flex-col sm:mt-6">
           <SuccessScreen url={shareUrl} challengeScore={challengeScore} />
         </div>
       ) : null}
@@ -413,7 +434,7 @@ export function WishCreator() {
             </div>
           </div>
 
-          <form onSubmit={handleStepSubmit} noValidate className="mt-6 flex flex-1 flex-col gap-6">
+          <form onSubmit={handleStepSubmit} noValidate className="mt-5 flex flex-1 flex-col gap-5 sm:mt-6 sm:gap-6">
             <Card className="flex flex-col gap-5">
               {step === NAME_STEP ? (
                 <>
@@ -457,14 +478,15 @@ export function WishCreator() {
                       tabIndex={-1}
                       className="font-heading text-[2rem] leading-tight text-milk outline-none"
                     >
-                      {toBanglaNumber(QUESTION_COUNT)} প্রশ্ন বাছো
+                      {toBanglaNumber(QUESTION_COUNT)}টা প্রশ্ন বাছো
                     </h1>
                     <p className="text-base leading-relaxed text-milk/80">
-                      যেকোনো ক্যাটাগরি থেকে {toBanglaNumber(QUESTION_COUNT)}টি প্রশ্ন বাছো, তারপর নিজের সঠিক উত্তরটা চাপো।
+                      যেকোনো ক্যাটাগরি থেকে {toBanglaNumber(QUESTION_COUNT)}টা প্রশ্ন বাছো, তারপর নিজের সঠিক উত্তরটা চাপো।
                     </p>
                   </header>
                   <QuestionPicker
                     answers={draft.answers}
+                    customOptions={draft.customOptions}
                     activeCategory={activeCategory}
                     activeQuestionId={activeQuestionId}
                     onCategoryChange={handleCategoryChange}
@@ -472,6 +494,7 @@ export function WishCreator() {
                     onAnswer={handleAnswer}
                     onRemove={handleRemoveQuestion}
                     onChangeQuestion={handleChangeQuestion}
+                    onSetCustomOption={handleSetCustomOption}
                   />
                 </>
               ) : null}

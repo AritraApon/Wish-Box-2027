@@ -81,10 +81,16 @@
     min-height: 100vh;
     min-height: 100dvh;
     margin-inline: auto;
-    padding-top: calc(env(safe-area-inset-top, 0px) + 5.5rem);
+    padding-top: calc(env(safe-area-inset-top, 0px) + 2.75rem);
     padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
     padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
     padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+  }
+
+  @media (min-width: 640px) {
+    .page-shell {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 4rem);
+    }
   }
 
   /* -------------------------------------------------------------------------

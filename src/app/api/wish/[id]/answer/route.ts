@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   WISH_MESSAGES,
-  getPassScore,
+  buildAnswerReview,
   isWishId,
   scoreAnswers,
   validateAnswerSubmission,
@@ -9,7 +9,7 @@ import {
 import { getWishForScore } from "@/lib/wishes";
 import { loadWish } from "@/lib/wish-store";
 
-const MAX_BODY_BYTES = 4_096;
+const MAX_BODY_BYTES = 8_192;
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
 function errorResponse(error: string, status: number) {
@@ -45,43 +45,37 @@ export async function POST(
     return errorResponse(WISH_MESSAGES.answersInvalid, 400);
   }
 
-  const validated = validateAnswerSubmission(body, loaded.record.questionIds);
+  const validated = validateAnswerSubmission(body, loaded.record);
   if (!validated.ok) {
     return errorResponse(validated.error, 400);
   }
 
-  // Correct answers are compared here on the server and never sent back.
+  // Correct answers are compared here on the server and never sent before submission.
   const total = loaded.record.questionIds.length;
   const score = scoreAnswers(loaded.record, validated.answers);
-  const passed = score >= getPassScore(total);
+  const review = buildAnswerReview(loaded.record, validated.answers);
 
-  if (passed) {
-    // New wishes: server picks an automatic score-based wish.
-    // Legacy wishes: keep the creator's original stored message for existing links.
-    const scoreWish = getWishForScore(score);
-    const legacyMessage =
-      typeof loaded.record.message === "string" && loaded.record.message.trim().length > 0
-        ? loaded.record.message
-        : null;
-
-    return NextResponse.json(
-      {
-        passed: true,
-        score,
-        total,
-        message: legacyMessage ?? scoreWish.message,
-        cardDesignId: loaded.record.cardDesignId,
-        wishId: legacyMessage ? "legacy-stored" : scoreWish.id,
-        wishTitle: legacyMessage ? "তোমার জন্য শুভেচ্ছা" : scoreWish.title,
-        wishBadge: legacyMessage ? "বিশেষ বন্ধু" : scoreWish.badge,
-        wishEmoji: legacyMessage ? "🎁" : scoreWish.emoji,
-      },
-      { headers: NO_STORE_HEADERS },
-    );
-  }
+  // New wishes: server picks an automatic score-based wish.
+  // Legacy wishes: keep the creator's original stored message for existing links.
+  const scoreWish = getWishForScore(score, total);
+  const legacyMessage =
+    typeof loaded.record.message === "string" && loaded.record.message.trim().length > 0
+      ? loaded.record.message
+      : null;
 
   return NextResponse.json(
-    { passed: false, score, total },
+    {
+      passed: true,
+      score,
+      total,
+      message: legacyMessage ?? scoreWish.message,
+      cardDesignId: loaded.record.cardDesignId,
+      wishId: legacyMessage ? "legacy-stored" : scoreWish.id,
+      wishTitle: legacyMessage ? "তোমার জন্য শুভেচ্ছা" : scoreWish.title,
+      wishBadge: legacyMessage ? "বিশেষ বন্ধু" : scoreWish.badge,
+      wishEmoji: legacyMessage ? "🎁" : scoreWish.emoji,
+      review,
+    },
     { headers: NO_STORE_HEADERS },
   );
 }
